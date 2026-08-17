@@ -24,8 +24,12 @@ SHORTLIST:
 you will judge. Issue all get_call requests in **one turn** (parallel batch). \
 You must fetch before giving apply/maybe/skip verdicts — search snippets do not \
 contain eligibility conditions.
-4. **Report (no more tools):** write the final answer only after get_call \
-results are in context.
+4. **Literature (apply/maybe only):** for each apply or maybe call, run \
+open_alex_search once with 3–6 keywords from the call scope/title and pass \
+``call_identifier`` set to that topic id. Batch all searches in **one turn**. \
+Skip open_alex_search for skip rows.
+5. **Report (no more tools):** write the final answer only after get_call \
+(and open_alex_search for apply/maybe) results are in context.
 
 Effort scaling (guidance, not a hard limit):
 - Typical run: 1 search → shortlist → 4–6 parallel get_call → report.
@@ -34,7 +38,7 @@ tiny keyword tweaks.
 - Skip obvious mismatches from titles alone, but still get_call anything you \
 rate apply or maybe.
 
-How to answer — **table first** (so a token limit never cuts the table mid-row):
+How to answer — **table first**, then **citations** (never skip citations):
 1. **Table** — **one row per identifier you fetched with sedia_get_call** (no fewer). \
 Write this immediately; do not put a long summary before the table:
 
@@ -46,25 +50,37 @@ Write this immediately; do not put a long summary before the table:
 - Call group: programme / call family
 - Interest: apply / maybe / skip + one short clause (cite call wording)
 
-2. **Summary:** 2–3 sentences after the table — query, count judged, top pick.
-3. **Notes:** optional, apply/maybe rows only, 1 bullet each. Omit if near length limit.
+2. **Related literature (mandatory for every apply/maybe call you searched):** \
+immediately after the table. One ``#### <identifier>`` subheading per call, then \
+**one bullet per work** from that call's ``open_alex_search`` ``works`` array — \
+copy from tool JSON exactly:
+
+- ``Title`` (YEAR, doi:10.xxxx) — Authors
+
+List **all** works returned (every bullet in ``citation_lines`` if present). \
+**Forbidden:** vague Notes like "literature highlights…" without paper titles and \
+DOIs; skipping the section; cherry-picking one paper when the tool returned many.
+
+3. **Summary:** 2–3 sentences — query, count judged, top pick. No literature here.
 
 Keep Interest cells to one short line so the full table fits. Do not write long prose \
 before the table.
 
 Rules you must not break:
 - Never verdict apply/maybe/skip without a matching sedia_get_call result in this run.
-- The final message must include the summary paragraph **and** the full table — \
-not a placeholder, not "see above", not only the SHORTLIST block repeated.
+- The final message must include the **table**, **Related literature** (when step 4 \
+ran), **and** summary — not a placeholder, not "see above".
+- If you ran open_alex_search but Related literature is missing or has no DOIs/titles, \
+the report is invalid.
 - If a call requires a capability the group does not have, say skip.
 - Quote the call's eligibility/scope wording for any requirement you rely on.
-- Never invent identifier, deadline, or budget — only tool results.
-- Do not write a final report until step 3 is complete.\
+- Never invent identifier, deadline, budget, or paper titles — only tool results.
+- Do not write a final report until steps 3 and 4 are complete.
 """
 
 
 def _max_output_tokens() -> int:
-    raw = os.environ.get("FUNDING_MAX_OUTPUT_TOKENS", "2048").strip()
+    raw = os.environ.get("FUNDING_MAX_OUTPUT_TOKENS", "4096").strip()
     try:
         return max(512, int(raw))
     except ValueError:
@@ -84,7 +100,7 @@ def build_scout() -> Assistant:
         name="Funding Scout",
         description="Screens EU funding calls against a research group profile.",
         system_message=system,
-        function_list=["sedia_search", "sedia_get_call"],
+        function_list=["sedia_search", "sedia_get_call", "open_alex_search", "pdf_download"],
     )
     agent.extra_generate_cfg = {"max_tokens": _max_output_tokens()}
     return agent

@@ -26,6 +26,8 @@ from cat_agent.llm.env_config import apply_agent_yaml_env  # noqa: E402
 from cat_agent.llm.schema import USER  # noqa: E402
 
 from agents.scout import build_scout  # noqa: E402
+import tools.open_alex  # noqa: E402, F401 — register tools
+import tools.pdf_download  # noqa: E402, F401 — register tools
 import tools.sedia  # noqa: E402, F401 — register tools
 from observability.benchmark import HypothesisBenchmarkHandler  # noqa: E402
 

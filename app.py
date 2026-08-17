@@ -1,5 +1,7 @@
 from cat_agent.serve import AgentRegistry, create_app, run_app
 
+import tools.open_alex  # noqa: F401
+import tools.pdf_download  # noqa: F401
 import tools.sedia  # noqa: F401
 
 from agents.scout import build_scout
