@@ -61,3 +61,4 @@ Prints per-round `prompt` / `completion` tokens, TTFT, and a **VERDICT** on whet
 | `FUNDING_DESCRIPTION_MAX_CHARS` | 4000 | Trims scope/description in `sedia_get_call` |
 | `FUNDING_CONDITIONS_MAX_CHARS` | 12000 | Safety cap on eligibility text (usually untouched) |
 | `FUNDING_MAX_OUTPUT_TOKENS` | 2048 | Caps final report length. **Do not go below ~1500** — the table gets truncated mid-row. Put table-first in the prompt so Notes drop before rows do. |
+| `CAT_AGENT_PII_REDACT_PROMPTS` | `0` | Off here so DOI suffixes are not replaced with `[PII]` before the LLM sees tool JSON. |
