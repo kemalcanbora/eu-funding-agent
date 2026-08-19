@@ -11,7 +11,7 @@ install_benchmark_observability()
 
 def registry() -> AgentRegistry:
     reg = AgentRegistry()
-    reg.register_factory(build_scout, name="scout")
+    reg.register_factory(build_scout, name="funding-scout")
     return reg
 
 

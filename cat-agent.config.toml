@@ -1,0 +1,15 @@
+# Operator config for this agent: Nomad/Vault on the team Raspberry Pi.
+# Not secrets. Pass it explicitly — cat-agent does not auto-load this file:
+#   cat-agent deploy --config cat-agent.config.toml --dir .
+[platform]
+nomad_addr = "http://192.168.1.128:4646"
+vault_addr = "http://192.168.1.128:8200"
+namespace = "default"
+datacenters = ["dc1"]
+registry = "192.168.1.128:5001"
+docker_network = "cat-agent-stack_hashicorp"
+consul_dns = "10.32.0.2"
+llm_gateway = "http://llm-gateway.service.consul:4000/v1"
+base_image = "cat-agent-runtime:latest"
+public_url_template = "http://192.168.1.128:8088"
+ingress_host_template = "{team}-{name}.localhost"

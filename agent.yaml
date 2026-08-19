@@ -35,3 +35,5 @@ env:
   CAT_AGENT_PII_REDACT_PROMPTS: "0"
   FUNDING_MAX_OUTPUT_TOKENS: "4096"
   LOG_LEVEL: INFO
+  SEEN_STORE_DSN: postgresql://litellm:litellm@litellm-db:5432/funding_scout
+

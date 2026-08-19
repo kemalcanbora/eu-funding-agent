@@ -5,6 +5,8 @@ from cat_agent.tools import tool
 from pyalex import Works
 from pyalex import config
 
+from .seen_store import get_since, is_seen, mark_seen, query_id, save_work, set_watermark, work_key
+
 config.api_key = "AUU40P0FjBcOLfhNvxRqoH"
 config.max_retries = 2
 config.retry_backoff_factor = 0.1
@@ -33,8 +35,10 @@ def open_alex_search(search_text: str = "Temporal fusion transformer",
            min_fetch: int = 10,
            max_fetch: int = 20,
            work_types: str = "article|book-chapter|conference-paper|preprint|proceedings-article",
-           work_selected: list = ["doi", "title", "abstract_inverted_index", "publication_year"]
-           ) -> list:
+           work_selected: list = ["doi", "title", "abstract_inverted_index", "publication_year", "id"],
+           only_new: bool = True,
+           call_identifier: str = "",
+           ) -> dict:
     """Search OpenAlex for open-access scholarly works on a topic.
 
         Args:
@@ -45,12 +49,19 @@ def open_alex_search(search_text: str = "Temporal fusion transformer",
             max_fetch: Maximum number of articles to fetch.
             work_types: Work types to search for.
             work_selected: Work types to search for.
+            only_new: If true, skip already-seen works and apply the stored watermark.
+            call_identifier: Funding call id to attach new works to for later retrieval.
     """
+
+    qid = query_id(search_text, publication_year, publication_language, work_types)
+    since = get_since(qid)
 
     filters = dict(publication_year=publication_year,
                    is_oa=True,
                    type=work_types,
                    language=publication_language)
+    if only_new and since:
+        filters["from_created_date"] = since
 
     pager = (Works()
              .search_filter(title_and_abstract=search_text)
@@ -62,10 +73,19 @@ def open_alex_search(search_text: str = "Temporal fusion transformer",
                        n_max=max_fetch))
 
     records = []
+    known_skipped = 0
     for c in chain(*pager):
+        key = work_key(c)
+        if is_seen(qid, key):
+            known_skipped += 1
+            continue
         record = {"doi": c["doi"],
                   "title": c["title"],
                   "abstract": c["abstract"],
                   "publication_year": c["publication_year"]}
+        save_work(key, record)
+        mark_seen(qid, key, call_identifier)
         records.append(record)
-    return records
+    set_watermark(qid)
+    return {"returned": len(records), "known_skipped": known_skipped,
+            "since": since, "works": records}
